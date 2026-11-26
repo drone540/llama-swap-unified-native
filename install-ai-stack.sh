@@ -312,7 +312,7 @@ ensure_source_repos() {
 }
 component_targets() {
     case "$1" in
-        llama) echo "llama-cli llama-server llama-tts llama-bench";;
+        llama) echo "llama-cli llama-server llama-tts llama-bench ggml-rpc-server";;
         ik-llama) echo "llama-server";;
         sd) echo "sd-cli sd-server";;
         whisper) echo "whisper-cli whisper-server";;
@@ -323,7 +323,7 @@ component_targets() {
 }
 component_bins() {
     case "$1" in
-        llama) echo "llama-cli llama-server llama-tts llama-bench";;
+        llama) echo "llama-cli llama-server llama-tts llama-bench ggml-rpc-server";;
         ik-llama) echo "llama-server";;
         sd) echo "sd-cli sd-server";;
         whisper) echo "whisper-cli whisper-server";;
@@ -335,7 +335,7 @@ component_bins() {
 component_links() {
     # output "bin link bin link ..." for BIN_DIR symlinks
     case "$1" in
-        llama) echo "llama-cli llama-cli llama-server llama-server llama-tts llama-tts llama-bench llama-bench";;
+        llama) echo "llama-cli llama-cli llama-server llama-server llama-tts llama-tts llama-bench llama-bench ggml-rpc-server ggml-rpc-server";;
         ik-llama) echo "llama-server ik-llama-server";;
         sd) echo "sd-cli sd-cli sd-server sd-server";;
         whisper) echo "whisper-cli whisper-cli whisper-server whisper-server";;
@@ -1311,6 +1311,8 @@ build_and_install() {
     case "$c" in
         llama|ik-llama|whisper|acestep|crispasr)
             style="ggml"
+            # Enable the ggml RPC backend and its ggml-rpc-server tool.
+            [[ "$c" == "llama" ]] && extra+=(-DGGML_RPC=ON)
             # WHISPER_COMMON_FFMPEG is the current option; WHISPER_FFMPEG is
             # deprecated. -U drops the stale cache entry from old build trees.
             [[ "$c" == "whisper" ]] && extra+=(-DWHISPER_COMMON_FFMPEG=ON -UWHISPER_FFMPEG)

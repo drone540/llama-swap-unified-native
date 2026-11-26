@@ -9,7 +9,7 @@ selected interactively and stored for reuse.
 
 | Component | What it is | Builds |
 |-----------|------------|--------|
-| `llama`    | llama.cpp main LLM engine | `llama-server`, `llama-cli`, `llama-tts` |
+| `llama`    | llama.cpp main LLM engine | `llama-server`, `llama-cli`, `llama-tts`, `ggml-rpc-server` |
 | `ik-llama` | ik_llama.cpp, an alternative server build | `ik-llama-server` |
 | `sd`       | stable-diffusion.cpp image generation | `sd-server`, `sd-cli` |
 | `whisper`  | whisper.cpp speech-to-text | `whisper-server`, `whisper-cli` |
@@ -223,6 +223,9 @@ ccache --clear          # empty the cache
   `GGML_CUDA_FA_QUANTS=all` for full flash-attention coverage. whisper.cpp is
   built with `WHISPER_COMMON_FFMPEG=ON`, so FFmpeg's development headers (build)
   and runtime libraries are installed as whisper dependencies.
+- **llama.cpp includes RPC support.** It is built with `GGML_RPC=ON`, which adds
+  the ggml RPC backend and installs `ggml-rpc-server` alongside the other
+  llama.cpp tools.
 - **sd-server's webui is built.** If `sd` is selected, Node 24 (via nvm) is
   installed and pnpm is enabled through corepack into `~/.local/bin` so the
   webui frontend (`examples/server/frontend`) is compiled in. A pre-built
