@@ -155,8 +155,8 @@ Options:
                      release archives are skipped with a warning.
   --build            Build everything from source. This is the default.
   -y, --yes         Skip all prompts, using stored config + defaults.
-  --reconfigure     Re-ask component and backend questions, even if a saved
-                    config exists. Without this flag, an existing
+  --reconfigure     Re-ask install mode, component and backend questions, even
+                    if a saved config exists. Without this flag, an existing
                     $STACK_CONF is reused as-is.
   --uninstall       Remove installed AI software.
   --purge-data      Also delete the data directory (with --uninstall).
@@ -930,13 +930,13 @@ set_installed_version() {
 
 choose_install_mode() {
     # --release/--build set INSTALL_MODE_ARG; otherwise a saved config value is
-    # reused and a first run (or --reconfigure) asks interactively.
+    # reused. A first run or --reconfigure asks interactively.
     if [[ -n "${INSTALL_MODE_ARG:-}" ]]; then
         INSTALL_MODE="$INSTALL_MODE_ARG"
         return
     fi
-    if [[ "$CONFIG_LOADED" == 1 && -n "${INSTALL_MODE:-}" ]]; then
-        [[ "$RECONFIGURE" != 1 && "$AUTO_YES" != 1 ]] && \
+    if [[ "$CONFIG_LOADED" == 1 && -n "${INSTALL_MODE:-}" && "$RECONFIGURE" != 1 ]]; then
+        [[ "$AUTO_YES" != 1 ]] && \
             note "Using saved install mode: $INSTALL_MODE (use --reconfigure to change)"
         return
     fi

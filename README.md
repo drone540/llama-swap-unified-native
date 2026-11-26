@@ -89,7 +89,7 @@ re-asked. To change your choices:
 | `--release` | Download prebuilt release binaries instead of compiling (no build toolchains needed); components without release archives are skipped |
 | `--build` | Build everything from source (default) |
 | `-y`, `--yes` | Skip all prompts, using saved config + defaults |
-| `--reconfigure` | Re-ask components and backends even if a config exists |
+| `--reconfigure` | Re-ask install mode, components and backends even if a config exists |
 | `--uninstall` | Remove installed AI software |
 | `--purge-data` | Also delete the data directory (with `--uninstall`) |
 | `--purge-ccache` | Clear the ccache object cache (ccache stays installed; sources and build dirs are kept) |
