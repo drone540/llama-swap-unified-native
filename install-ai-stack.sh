@@ -1171,9 +1171,9 @@ ggml_backend_flags() {
     case "$backend" in
         cpu)    return 0 ;;                      # no flag, ggml CPU is default
         cuda)   case "$style" in
-                    sd)  echo "-DSD_CUDA=ON -DGGML_CUDA=ON -DGGML_CUDA_FA_ALL_QUANTS=ON" ;;
-                    audio) echo "-DENGINE_ENABLE_CUDA=ON -DGGML_CUDA=ON -DGGML_CUDA_FA_ALL_QUANTS=ON" ;;
-                    *)   echo "-DGGML_CUDA=ON -DGGML_CUDA_FA_ALL_QUANTS=ON" ;;
+                    sd)  echo "-DSD_CUDA=ON -DGGML_CUDA=ON -DGGML_CUDA_FA_QUANTS=all" ;;
+                    audio) echo "-DENGINE_ENABLE_CUDA=ON -DGGML_CUDA=ON -DGGML_CUDA_FA_QUANTS=all" ;;
+                    *)   echo "-DGGML_CUDA=ON -DGGML_CUDA_FA_QUANTS=all" ;;
                 esac ;;
         vulkan) case "$style" in
                     sd)  echo "-DSD_VULKAN=ON -DGGML_VULKAN=ON" ;;
@@ -1211,6 +1211,9 @@ backend_cmake_flags() {
             flags="$flags -DCMAKE_CUDA_COMPILER=/usr/local/cuda/bin/nvcc"
         fi
         flags="$flags -DCMAKE_CUDA_FLAGS=-allow-unsupported-compiler"
+        # Drop the deprecated cache entry from pre-existing build trees so
+        # ggml stops warning about GGML_CUDA_FA_ALL_QUANTS on reconfigure.
+        flags="$flags -UGGML_CUDA_FA_ALL_QUANTS"
     fi
     echo "$flags"
 }
@@ -1231,6 +1234,32 @@ ensure_audio_deps() {
     if ! dpkg -s libmp3lame-dev >/dev/null 2>&1; then
         as_root apt-get install -y libmp3lame-dev
         TEMP_PACKAGES+=(libmp3lame-dev)
+    fi
+}
+
+# whisper.cpp is built with WHISPER_COMMON_FFMPEG so whisper-cli/whisper-server
+# can decode more audio formats. That links the examples against FFmpeg's
+# libavformat/libavcodec/libavutil/libswresample, so ffmpeg (runtime) and the
+# matching -dev headers are required. The runtime package is kept; the headers
+# are build-only and purged with the other temporary build dependencies.
+ensure_whisper_deps() {
+    local runtime_pkgs=() build_pkgs=()
+    # The ffmpeg package pulls in the libav* runtime libraries the installed
+    # binaries link against.
+    dpkg -s ffmpeg >/dev/null 2>&1 || runtime_pkgs+=(ffmpeg)
+    for p in libavcodec-dev libavformat-dev libavutil-dev libswresample-dev; do
+        dpkg -s "$p" >/dev/null 2>&1 || build_pkgs+=("$p")
+    done
+    [[ ${#runtime_pkgs[@]} -eq 0 && ${#build_pkgs[@]} -eq 0 ]] && return 0
+
+    info "Installing whisper.cpp FFmpeg dependencies..."
+    as_root apt-get update
+    if [[ ${#runtime_pkgs[@]} -gt 0 ]]; then
+        as_root apt-get install -y "${runtime_pkgs[@]}"
+    fi
+    if [[ ${#build_pkgs[@]} -gt 0 ]]; then
+        as_root apt-get install -y "${build_pkgs[@]}"
+        TEMP_PACKAGES+=("${build_pkgs[@]}")
     fi
 }
 
@@ -1282,7 +1311,9 @@ build_and_install() {
     case "$c" in
         llama|ik-llama|whisper|acestep|crispasr)
             style="ggml"
-            [[ "$c" == "whisper" ]] && extra+=(-DWHISPER_FFMPEG=ON)
+            # WHISPER_COMMON_FFMPEG is the current option; WHISPER_FFMPEG is
+            # deprecated. -U drops the stale cache entry from old build trees.
+            [[ "$c" == "whisper" ]] && extra+=(-DWHISPER_COMMON_FFMPEG=ON -UWHISPER_FFMPEG)
             ;;
         sd)
             style="sd"
@@ -1311,6 +1342,7 @@ build_and_install() {
     esac
 
     [[ "$c" == "audio" ]] && ensure_audio_deps
+    [[ "$c" == "whisper" ]] && ensure_whisper_deps
 
     flags="$(backend_cmake_flags "$backend" "$style")"
 

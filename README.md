@@ -220,7 +220,9 @@ ccache --clear          # empty the cache
   packages (`python3-dev`, `python3-venv`) are purged after the install finishes.
 - **Builds are tuned for this machine.** CMake builds use `GGML_NATIVE=ON` (code
   is optimized for the local CPU) and CUDA builds add
-  `GGML_CUDA_FA_ALL_QUANTS=ON` for full flash-attention coverage.
+  `GGML_CUDA_FA_QUANTS=all` for full flash-attention coverage. whisper.cpp is
+  built with `WHISPER_COMMON_FFMPEG=ON`, so FFmpeg's development headers (build)
+  and runtime libraries are installed as whisper dependencies.
 - **sd-server's webui is built.** If `sd` is selected, Node 24 (via nvm) is
   installed and pnpm is enabled through corepack into `~/.local/bin` so the
   webui frontend (`examples/server/frontend`) is compiled in. A pre-built
